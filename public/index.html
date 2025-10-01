@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Боевой Симулятор</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Arial', sans-serif;
+        background: #1a1a2e;
+        color: white;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+      }
+
+      h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        color: #feca57;
+      }
+
+      .subtitle {
+        font-size: 1.2em;
+        opacity: 0.8;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 300px 1fr 300px;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      @media (max-width: 1200px) {
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 20px;
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .panel h2 {
+        margin-bottom: 15px;
+        color: #feca57;
+        border-bottom: 2px solid #feca57;
+        padding-bottom: 5px;
+      }
+
+      .characters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 15px;
+      }
+
+      .character-card {
+        background: rgba(255, 255, 255, 0.15);
+        padding: 15px;
+        border-radius: 10px;
+        border-left: 4px solid;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+
+      .character-card.drag-over {
+        background: rgba(254, 202, 87, 0.3);
+        transform: scale(1.02);
+      }
+
+      .character-card.orc {
+        border-color: #ff6b6b;
+      }
+      .character-card.elf {
+        border-color: #48dbfb;
+      }
+      .character-card.dwarf {
+        border-color: #feca57;
+      }
+      .character-card.human {
+        border-color: #1dd1a1;
+      }
+
+      .character-name {
+        font-size: 1.3em;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+
+      .character-race {
+        opacity: 0.8;
+        font-size: 0.9em;
+        margin-bottom: 10px;
+      }
+
+      .character-stats {
+        font-size: 0.9em;
+      }
+
+      .equipment-item {
+        padding: 3px 8px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        font-size: 0.8em;
+        margin: 2px 0;
+        display: inline-block;
+      }
+
+      .health-bar {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+        margin: 5px 0;
+        overflow: hidden;
+      }
+
+      .health-fill {
+        height: 100%;
+        background: #ff6b6b;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+      }
+
+      .equipment-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .equipment-category {
+        margin-bottom: 20px;
+      }
+
+      .equipment-item-draggable {
+        background: rgba(255, 255, 255, 0.15);
+        padding: 10px;
+        border-radius: 8px;
+        margin: 5px 0;
+        cursor: grab;
+        border: 2px solid transparent;
+        transition: all 0.3s ease;
+        user-select: none;
+      }
+
+      .equipment-item-draggable:hover {
+        background: rgba(255, 255, 255, 0.25);
+        border-color: #feca57;
+      }
+
+      .equipment-item-draggable:active {
+        cursor: grabbing;
+      }
+
+      .equipment-item-draggable.dragging {
+        opacity: 0.5;
+      }
+
+      .equipment-name {
+        font-weight: bold;
+        margin-bottom: 3px;
+      }
+
+      .equipment-stats {
+        font-size: 0.8em;
+        opacity: 0.8;
+      }
+
+      .controls {
+        text-align: center;
+        margin: 30px 0;
+      }
+
+      .battle-btn {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        font-size: 1.2em;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .battle-btn:hover {
+        background: #ff5252;
+        transform: scale(1.05);
+      }
+
+      .battle-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .battle-log {
+        background: rgba(0, 0, 0, 0.3);
+        padding: 15px;
+        border-radius: 10px;
+        max-height: 400px;
+        overflow-y: auto;
+        font-family: 'Courier New', monospace;
+        font-size: 0.9em;
+        line-height: 1.4;
+      }
+
+      .log-entry {
+        margin-bottom: 5px;
+        padding: 5px;
+        border-radius: 5px;
+      }
+
+      .log-entry.attack {
+        background: rgba(255, 107, 107, 0.2);
+      }
+      .log-entry.dodge {
+        background: rgba(72, 219, 251, 0.2);
+      }
+      .log-entry.info {
+        background: rgba(254, 202, 87, 0.2);
+      }
+      .log-entry.death {
+        background: rgba(106, 76, 147, 0.3);
+      }
+      .log-entry.equipment {
+        background: rgba(29, 209, 161, 0.2);
+      }
+
+      .winner-section {
+        text-align: center;
+        padding: 20px;
+        background: rgba(254, 202, 87, 0.3);
+        border-radius: 15px;
+        margin-top: 20px;
+        border: 2px solid #feca57;
+      }
+
+      .winner-name {
+        font-size: 2em;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #feca57;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .spinner {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top: 4px solid #feca57;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .stat-item {
+        margin: 10px 0;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+      }
+
+      .drag-hint {
+        text-align: center;
+        padding: 10px;
+        background: rgba(254, 202, 87, 0.1);
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>⚔️ Боевой Симулятор</h1>
+        <div class="subtitle">Перетаскивай оружие и броню на персонажей!</div>
+      </header>
+
+      <div class="main-content">
+        <!-- Левая панель - Оружие -->
+        <div class="panel">
+          <h2>🗡️ Оружие</h2>
+          <div class="drag-hint">Перетащи на персонажа</div>
+          <div class="equipment-grid" id="weaponsList">
+            <!-- Оружие загрузится здесь -->
+          </div>
+
+          <h2 style="margin-top: 30px">🛡️ Броня</h2>
+          <div class="drag-hint">Перетащи на персонажа</div>
+          <div class="equipment-grid" id="armorList">
+            <!-- Броня загрузится здесь -->
+          </div>
+        </div>
+
+        <!-- Центральная панель - Персонажи и битва -->
+        <div class="panel">
+          <h2>🎯 Участники битвы</h2>
+          <div class="characters-grid" id="charactersGrid">
+            <div class="loading">
+              <div class="spinner"></div>
+              <div>Загрузка персонажей...</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="battle-btn" onclick="startBattle()" id="battleBtn">
+              🚀 Начать битву
+            </button>
+          </div>
+
+          <h2>📜 Лог битвы</h2>
+          <div class="battle-log" id="battleLog">
+            <div class="log-entry info">
+              Готов к битве! Нажмите кнопку выше чтобы начать.
+            </div>
+          </div>
+
+          <div id="winnerSection" class="winner-section" style="display: none">
+            <!-- Победитель появится здесь -->
+          </div>
+        </div>
+
+        <!-- Правая панель - Статистика -->
+        <div class="panel">
+          <h2>📊 Статистика</h2>
+          <div id="battleStats">
+            <p>Нажмите "Начать битву" чтобы увидеть статистику</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let characters = []
+      let weapons = []
+      let armor = []
+
+      // Загрузка данных при старте
+      document.addEventListener('DOMContentLoaded', async () => {
+        await loadWeapons()
+        await loadArmor()
+        await loadCharacters()
+        initDragAndDrop()
+      })
+
+      async function loadWeapons() {
+        try {
+          const response = await fetch('/api/weapons')
+          const data = await response.json()
+          if (data.success) {
+            weapons = data.data
+            displayWeapons()
+          }
+        } catch (error) {
+          console.error('Ошибка загрузки оружия:', error)
+        }
+      }
+
+      async function loadArmor() {
+        try {
+          const response = await fetch('/api/armor')
+          const data = await response.json()
+          if (data.success) {
+            armor = data.data
+            displayArmor()
+          }
+        } catch (error) {
+          console.error('Ошибка загрузки брони:', error)
+        }
+      }
+
+      async function loadCharacters() {
+        try {
+          const response = await fetch('/api/characters')
+          const data = await response.json()
+          if (data.success) {
+            characters = data.data
+            displayCharacters()
+          }
+        } catch (error) {
+          console.error('Ошибка загрузки персонажей:', error)
+          document.getElementById('charactersGrid').innerHTML =
+            '<div class="log-entry info">❌ Ошибка загрузки персонажей</div>'
+        }
+      }
+
+      function displayWeapons() {
+        const container = document.getElementById('weaponsList')
+        container.innerHTML = ''
+
+        weapons.forEach((weapon) => {
+          const item = document.createElement('div')
+          item.className = 'equipment-item-draggable'
+          item.draggable = true
+          item.dataset.type = 'weapon'
+          item.dataset.id = weapon.id
+          item.innerHTML = `
+                    <div class="equipment-name">${weapon.name}</div>
+                    <div class="equipment-stats">Урон: ${weapon.damage}</div>
+                `
+          container.appendChild(item)
+        })
+      }
+
+      function displayArmor() {
+        const container = document.getElementById('armorList')
+        container.innerHTML = ''
+
+        armor.forEach((armorItem) => {
+          const item = document.createElement('div')
+          item.className = 'equipment-item-draggable'
+          item.draggable = true
+          item.dataset.type = 'armor'
+          item.dataset.id = armorItem.id
+          item.innerHTML = `
+                    <div class="equipment-name">${armorItem.name}</div>
+                    <div class="equipment-stats">Защита: ${armorItem.armorValue}</div>
+                `
+          container.appendChild(item)
+        })
+      }
+
+      function displayCharacters() {
+        const grid = document.getElementById('charactersGrid')
+        grid.innerHTML = ''
+
+        characters.forEach((character) => {
+          const healthPercent = (character.health / character.maxHealth) * 100
+
+          const card = document.createElement('div')
+          card.className = `character-card ${character.race.toLowerCase()}`
+          card.dataset.characterId = character.id
+          card.innerHTML = `
+                    <div class="character-name">${character.name}</div>
+                    <div class="character-race">${character.race}</div>
+                    <div class="character-stats">
+                        <div>❤️ Здоровье: ${character.health}/${character.maxHealth}</div>
+                        <div class="health-bar">
+                            <div class="health-fill" style="width: ${healthPercent}%"></div>
+                        </div>
+                        <div>💪 Сила: ${character.strength}</div>
+                        <div>🎯 Уклонение: ${character.dodgeChance}%</div>
+                        <div>⚔️ Оружие: <span class="equipment-item">${character.weapon.name} (${character.weapon.damage})</span></div>
+                        <div>🛡️ Броня: <span class="equipment-item">${character.armorValue} защиты</span></div>
+                    </div>
+                `
+          grid.appendChild(card)
+        })
+      }
+
+      function initDragAndDrop() {
+        // События для перетаскиваемых предметов
+        document
+          .querySelectorAll('.equipment-item-draggable')
+          .forEach((item) => {
+            item.addEventListener('dragstart', handleDragStart)
+            item.addEventListener('dragend', handleDragEnd)
+          })
+
+        // События для карточек персонажей
+        document.addEventListener('dragover', handleDragOver)
+        document.addEventListener('drop', handleDrop)
+      }
+
+      function handleDragStart(e) {
+        e.dataTransfer.setData(
+          'text/plain',
+          JSON.stringify({
+            type: e.target.dataset.type,
+            id: e.target.dataset.id,
+          })
+        )
+        e.target.classList.add('dragging')
+        setTimeout(() => (e.target.style.display = 'none'), 0)
+      }
+
+      function handleDragEnd(e) {
+        e.target.classList.remove('dragging')
+        e.target.style.display = 'block'
+      }
+
+      function handleDragOver(e) {
+        e.preventDefault()
+        const characterCard = e.target.closest('.character-card')
+        if (characterCard) {
+          characterCard.classList.add('drag-over')
+        }
+      }
+
+      function handleDrop(e) {
+        e.preventDefault()
+
+        // Убираем подсветку со всех карточек
+        document.querySelectorAll('.character-card').forEach((card) => {
+          card.classList.remove('drag-over')
+        })
+
+        const characterCard = e.target.closest('.character-card')
+        if (!characterCard) return
+
+        const characterId = characterCard.dataset.characterId
+        const equipmentData = JSON.parse(e.dataTransfer.getData('text/plain'))
+
+        equipCharacter(characterId, equipmentData)
+      }
+
+      async function equipCharacter(characterId, equipment) {
+        const battleLog = document.getElementById('battleLog')
+
+        try {
+          let response
+          if (equipment.type === 'weapon') {
+            response = await fetch(`/api/characters/${characterId}/weapon`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ weaponId: equipment.id }),
+            })
+          } else if (equipment.type === 'armor') {
+            response = await fetch(`/api/characters/${characterId}/armor`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ armorId: equipment.id }),
+            })
+          }
+
+          const result = await response.json()
+
+          if (result.success) {
+            // Добавляем сообщение в лог
+            const logEntry = document.createElement('div')
+            logEntry.className = 'log-entry equipment'
+            logEntry.textContent = `🎁 ${result.message} (${
+              characters.find((c) => c.id === characterId)?.name
+            })`
+            battleLog.appendChild(logEntry)
+            battleLog.scrollTop = battleLog.scrollHeight
+
+            // Обновляем отображение персонажей
+            await loadCharacters()
+          }
+        } catch (error) {
+          console.error('Ошибка экипировки:', error)
+        }
+      }
+
+      // Остальные функции остаются без изменений
+      async function startBattle() {
+        const battleBtn = document.getElementById('battleBtn')
+        const battleLog = document.getElementById('battleLog')
+        const winnerSection = document.getElementById('winnerSection')
+
+        battleBtn.disabled = true
+        battleBtn.textContent = '⚔️ Битва идет...'
+
+        battleLog.innerHTML =
+          '<div class="loading"><div class="spinner"></div>Битва начинается...</div>'
+        winnerSection.style.display = 'none'
+
+        try {
+          const response = await fetch('/api/battle/start')
+          const data = await response.json()
+
+          if (data.success) {
+            displayBattleLog(data.logs)
+            displayWinner(data.data)
+            await loadCharacters()
+          }
+        } catch (error) {
+          console.error('Ошибка битвы:', error)
+          battleLog.innerHTML =
+            '<div class="log-entry info">❌ Ошибка при запуске битвы</div>'
+        } finally {
+          battleBtn.disabled = false
+          battleBtn.textContent = '🚀 Начать битву'
+        }
+      }
+
+      function displayBattleLog(logs) {
+        const battleLog = document.getElementById('battleLog')
+        battleLog.innerHTML = ''
+
+        logs.forEach((log) => {
+          const entry = document.createElement('div')
+
+          if (log.includes('атакует')) {
+            entry.className = 'log-entry attack'
+          } else if (log.includes('уклонился')) {
+            entry.className = 'log-entry dodge'
+          } else if (log.includes('пал в бою')) {
+            entry.className = 'log-entry death'
+          } else if (log.includes('❤️') || log.includes('РАУНД')) {
+            entry.className = 'log-entry info'
+          } else if (log.includes('ПОБЕДИТЕЛЬ')) {
+            entry.className = 'log-entry info'
+            entry.style.fontWeight = 'bold'
+            entry.style.color = '#feca57'
+          } else {
+            entry.className = 'log-entry info'
+          }
+
+          entry.textContent = log
+          battleLog.appendChild(entry)
+        })
+
+        battleLog.scrollTop = battleLog.scrollHeight
+      }
+
+      function displayWinner(battleResult) {
+        const winnerSection = document.getElementById('winnerSection')
+        const battleStats = document.getElementById('battleStats')
+
+        winnerSection.innerHTML = `
+                <div class="winner-name">🏆 ${battleResult.winner}</div>
+                <div>Раса: ${battleResult.race}</div>
+                <div>Осталось здоровья: ${battleResult.health} ❤️</div>
+                <div>Раундов: ${battleResult.rounds}</div>
+            `
+        winnerSection.style.display = 'block'
+
+        let statsHTML = '<h3>📈 Итоговая статистика:</h3>'
+        battleResult.characters.forEach((char) => {
+          statsHTML += `
+                    <div class="stat-item">
+                        <strong>${char.name}</strong> (${char.race})<br>
+                        ❤️ ${char.health} HP | 🎯 ${char.dodges} уклонений<br>
+                        ⚔️ ${char.weapon.name} | 🛡️ ${
+            char.armorValue
+          } защиты<br>
+                        ${char.isAlive ? '✅ Жив' : '💀 Мертв'}
+                    </div>
+                `
+        })
+        battleStats.innerHTML = statsHTML
+      }
+    </script>
+  </body>
+</html>
